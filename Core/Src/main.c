@@ -23,6 +23,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "encoders.h"
+#include <stdio.h>
+#include "usbd_cdc_if.h"
+#include "motors.h"
 
 /* USER CODE END Includes */
 
@@ -48,6 +52,8 @@ __attribute__((section(".noinit"))) uint32_t dfu_boot_flag;
 #define DFU_MAGIC_KEY 0x12345678
 volatile uint8_t button_pressed = 0;
 volatile uint32_t button_press_time = 0;
+int16_t left_counts = 0;
+int16_t right_counts = 0;
 
 /* USER CODE END PV */
 
@@ -100,7 +106,23 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USB_DEVICE_Init();
+
   /* USER CODE BEGIN 2 */
+  HAL_TIM_Encoder_Start(&htim1, TIM_CHANNEL_ALL);
+  HAL_TIM_Encoder_Start(&htim3, TIM_CHANNEL_ALL);
+  resetEncoders();
+  HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
+  HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_2);
+  HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_3);
+  HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_4);
+  resetMotors();
+
+  // setMotorLPWM(0.3f);
+  // setMotorRPWM(-0.5f);
+
+  // HAL_Delay(3000);
+
+  // resetMotors();
 
   /* USER CODE END 2 */
 
@@ -108,9 +130,21 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    left_counts = getLeftEncoderCounts();
+    right_counts = getRightEncoderCounts();
+
     /* USER CODE END WHILE */
     
     /* USER CODE BEGIN 3 */
+    static uint32_t last_tx = 0;
+    char buf[512];
+    if (HAL_GetTick() - last_tx >= 50) {
+        last_tx = HAL_GetTick();
+        int n = snprintf(buf, sizeof(buf), ">left:%d\n>right:%d\n",
+                        left_counts, right_counts);
+        CDC_Transmit_FS((uint8_t *) buf, (uint16_t) n);
+    }
+
     if (button_pressed && (uint32_t)(HAL_GetTick() - button_press_time) >= 1000U) 
     {
       button_pressed = 0;
