@@ -22,9 +22,8 @@ float kPx = 0;
 float kDx = 0;
 
 // Constants
-float countsPerRevolution = /* measured value */;
-float metersPerRevolution = /* wheel circumference */;
-float countsToMetersRatio = metersPerRevolution / countsPerRevolution;
+float countsPerRevolution = 879; /* meausured value */ //804
+float metersPerRevolution = 0.0942477796077; /* wheel circumference */
 
 float countDifference = 0; // count difference for a 90 degree rotation
 
@@ -75,7 +74,8 @@ void updatePID() {
 	 */
 	int16_t leftCounts = getLeftEncoderCounts();
 	int16_t rightCounts = getRightEncoderCounts();
-
+	float countsToMetersRatio = metersPerRevolution / countsPerRevolution;
+	
 	float distance = 0.5f * ((float)leftCounts + (float)rightCounts) * countsToMetersRatio;
 	distanceError = goalDistance - distance;
 	float distanceCorrection = kPx * distanceError + kDx * (distanceError - oldDistanceError);
