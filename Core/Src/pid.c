@@ -2,8 +2,37 @@
  * pid.c
  */
 
+#include "controller.h"
+#include "encoders.h"
 #include "main.h"
 #include "motors.h"
+#include <math.h>
+
+float angleError = 0.0f;
+float oldAngleError = 0.0f;
+float distanceError = 0;
+float oldDistanceError = 0;
+
+float goalAngle = 0;
+float goalDistance = 0;
+
+float kPw = 0;
+float kDw = 0;
+float kPx = 0;
+float kDx = 0;
+
+// Constants
+float countsPerRevolution = /* measured value */;
+float metersPerRevolution = /* wheel circumference */;
+float countsToMetersRatio = metersPerRevolution / countsPerRevolution;
+
+float countDifference = 0; // count difference for a 90 degree rotation
+
+#define DISTANCE_TOLERANCE 0.01f
+#define ANGLE_TOLERANCE    2.0f
+#define REQUIRED_SETTLED_CYCLES 50U
+
+static uint16_t settledCycles = 0;
 
 void resetPID() {
 	/*
@@ -15,6 +44,15 @@ void resetPID() {
 	 *
 	 * You should additionally set your distance and error goal values (and your oldDistanceError and oldAngleError) to zero.
 	 */
+	resetEncoders();
+	resetMotors();
+	angleError = 0.0f;
+	oldAngleError = 0.0f;
+	distanceError = 0.0f;
+	oldDistanceError = 0.0f;
+	goalAngle = 0.0f;
+	goalDistance = 0.0f;
+	settledCycles = 0;
 }
 
 void updatePID() {
@@ -35,7 +73,22 @@ void updatePID() {
 	 * your left and right encoder counts. Calculate angleError as the difference between your goal angle and the difference between your left and
 	 * right encoder counts. Refer to pseudocode example document on the google drive for some pointers.
 	 */
+	int16_t leftCounts = getLeftEncoderCounts();
+	int16_t rightCounts = getRightEncoderCounts();
 
+	float distance = 0.5f * ((float)leftCounts + (float)rightCounts) * countsToMetersRatio;
+	distanceError = goalDistance - distance;
+	float distanceCorrection = kPx * distanceError + kDx * (distanceError - oldDistanceError);
+
+	float angle = ((float)leftCounts - (float)rightCounts) * (90.0f / countDifference);
+	angleError = goalAngle - angle;
+	float angleCorrection = kPw * angleError + kDw * (angleError - oldAngleError);
+	
+	oldDistanceError = distanceError;
+	oldAngleError = angleError;
+
+	setMotorLPWM(distanceCorrection + angleCorrection);
+	setMotorRPWM(distanceCorrection - angleCorrection);
 }
 
 void setPIDGoalD(int16_t distance) {
@@ -43,6 +96,8 @@ void setPIDGoalD(int16_t distance) {
 	 * For Guide 3.1: this function does not need to do anything.
 	 * For Guide 3.2: this function should set a variable that stores the goal distance.
 	 */
+	goalDistance = (float)distance;
+    settledCycles = 0;
 }
 
 void setPIDGoalA(int16_t angle) {
@@ -50,6 +105,8 @@ void setPIDGoalA(int16_t angle) {
 	 * For Guide 3.1: this function does not need to do anything
 	 * For Guide 3.2: This function should set a variable that stores the goal angle.
 	 */
+	goalAngle = (float)angle;
+    settledCycles = 0;
 }
 
 void PIDdone(void) {
@@ -59,4 +116,26 @@ void PIDdone(void) {
 	 * the error is zero (realistically, have it set the variable when the error is close to zero, not just exactly zero). You will have better results if you make
 	 * PIDdone() return true only if the error has been sufficiently close to zero for a certain number, say, 50, of SysTick calls in a row.
 	 */
+	
+	if ((distanceError >= -DISTANCE_TOLERANCE) &&
+        (distanceError <=  DISTANCE_TOLERANCE) &&
+        (angleError >= -ANGLE_TOLERANCE) &&
+        (angleError <=  ANGLE_TOLERANCE))
+    {
+        if (settledCycles < REQUIRED_SETTLED_CYCLES)
+        {
+            settledCycles++;
+        }
+
+        if (settledCycles >= REQUIRED_SETTLED_CYCLES)
+        {
+            resetMotors();
+            currentState = STATE_IDLE;
+        }
+    }
+    else
+    {
+        /* Any large error breaks the consecutive-success streak. */
+        settledCycles = 0;
+    }
 }
