@@ -62,6 +62,14 @@ void Error_Handler(void);
 #define Button_Pin GPIO_PIN_0
 #define Button_GPIO_Port GPIOA
 #define Button_EXTI_IRQn EXTI0_IRQn
+#define Emitter1_Pin GPIO_PIN_1
+#define Emitter1_GPIO_Port GPIOA
+#define Emitter2_Pin GPIO_PIN_3
+#define Emitter2_GPIO_Port GPIOA
+#define Emitter3_Pin GPIO_PIN_7
+#define Emitter3_GPIO_Port GPIOA
+#define Emitter4_Pin GPIO_PIN_1
+#define Emitter4_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
