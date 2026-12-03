@@ -16,10 +16,13 @@ float oldDistanceError = 0;
 float goalAngle = 0;
 float goalDistance = 0;
 
-float kPw = 0.2;
-float kDw = 0.2;
-float kPx = 0.2;
-float kDx = 0.2;
+float kPw = 0.005f;
+float kDw = 0.0f;
+
+float kPx = 0.5f;
+float kDx = 0.0f;
+
+static uint16_t settledCycles = 0;
 
 // Constants
 float countsPerRevolution = 879.0f; /* meausured value */ //804
@@ -30,7 +33,11 @@ float countDifference = 1237.0f; // count difference for a 90 degree rotation (L
 #define ANGLE_TOLERANCE    2.0f
 #define REQUIRED_SETTLED_CYCLES 50U
 
-static uint16_t settledCycles = 0;
+#define MIN_EFFECTIVE_PWM 0.45f
+
+// For Logging
+float motorLPWM = 0.0f;
+float motorRPWM = 0.0f;
 
 void resetPID() {
 	/*
@@ -51,6 +58,18 @@ void resetPID() {
 	goalAngle = 0.0f;
 	goalDistance = 0.0f;
 	settledCycles = 0;
+}
+
+static float applyMinimumPWM(float correction, float error)
+{
+    if (fabsf(correction) < MIN_EFFECTIVE_PWM)
+    {
+        return (error >= 0.0f)
+            ? MIN_EFFECTIVE_PWM
+            : -MIN_EFFECTIVE_PWM;
+    }
+
+    return correction;
 }
 
 void updatePID() {
@@ -86,8 +105,33 @@ void updatePID() {
 	oldDistanceError = distanceError;
 	oldAngleError = angleError;
 
-	setMotorLPWM(distanceCorrection + angleCorrection);
-	setMotorRPWM(distanceCorrection - angleCorrection);
+	/*
+	* move() sets a nonzero distance goal and a zero angle goal.
+	* Apply the motor dead-zone compensation to forward/backward movement.
+	*/
+	if ((fabsf(goalDistance) > DISTANCE_TOLERANCE) &&
+		(fabsf(distanceError) > DISTANCE_TOLERANCE))
+	{
+		distanceCorrection =
+			applyMinimumPWM(distanceCorrection, distanceError);
+	}
+
+	/*
+	* turn() sets a zero distance goal and a nonzero angle goal.
+	*/
+	if ((fabsf(goalDistance) <= DISTANCE_TOLERANCE) &&
+		(fabsf(goalAngle) > ANGLE_TOLERANCE) &&
+		(fabsf(angleError) > ANGLE_TOLERANCE))
+	{
+		angleCorrection =
+			applyMinimumPWM(angleCorrection, angleError);
+	}
+
+	motorLPWM = distanceCorrection + angleCorrection;
+	motorRPWM = distanceCorrection - angleCorrection;
+
+	setMotorLPWM(motorLPWM);
+	setMotorRPWM(motorRPWM);
 }
 
 void setPIDGoalD(float distance) {
@@ -108,25 +152,25 @@ void setPIDGoalA(float angle) {
     settledCycles = 0;
 }
 
-void PIDdone(void) {
-	/*
-	 * For Guide 3.1: this function does not need to do anything (your rat should just drive straight indefinitely)
-	 * For Guide 3.2: this function should set the currentState to STATE_IDLE if the Rat has achieved the set goal. One way to do this by having updatePID() set some variable when
-	 * the error is zero (realistically, have it set the variable when the error is close to zero, not just exactly zero). You will have better results if you make
-	 * PIDdone() return true only if the error has been sufficiently close to zero for a certain number, say, 50, of SysTick calls in a row.
-	 */
-	
-	if (currentState != STATE_MOVING)
+void PIDdone(void)
+{
+    if (currentState != STATE_MOVING)
     {
         settledCycles = 0;
         return;
     }
-	
-	if ((distanceError >= -DISTANCE_TOLERANCE) &&
-        (distanceError <=  DISTANCE_TOLERANCE) &&
-        (angleError >= -ANGLE_TOLERANCE) &&
-        (angleError <=  ANGLE_TOLERANCE))
+
+    if ((fabsf(distanceError) <= DISTANCE_TOLERANCE) &&
+        (fabsf(angleError) <= ANGLE_TOLERANCE))
     {
+        /*
+         * Hold still while confirming that the robot remains within
+         * tolerance for the required number of cycles.
+         */
+        resetMotors();
+        motorLPWM = 0.0f;
+        motorRPWM = 0.0f;
+
         if (settledCycles < REQUIRED_SETTLED_CYCLES)
         {
             settledCycles++;
@@ -134,14 +178,12 @@ void PIDdone(void) {
 
         if (settledCycles >= REQUIRED_SETTLED_CYCLES)
         {
-            resetMotors();
             currentState = STATE_IDLE;
-			settledCycles = 0;
+            settledCycles = 0;
         }
     }
     else
     {
-        /* Any large error breaks the consecutive-success streak. */
         settledCycles = 0;
     }
 }

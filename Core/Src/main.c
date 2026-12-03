@@ -156,6 +156,7 @@ int main(void)
   // HAL_Delay(10000);
   // setMotorLPWM(0.0f);
   // setMotorRPWM(0.0f);
+  // setMotorRPWM(0.7f);
 
   /* USER CODE END 2 */
 
@@ -177,12 +178,28 @@ int main(void)
         last_tx = HAL_GetTick();
 
         int n = snprintf(
-            buf,
-            sizeof(buf),
-            ">left:%d\n>right:%d\n",
-            left_counts,
-            right_counts
-        );
+          buf,
+          sizeof(buf),
+          ">left:%d\n"
+          ">right:%d\n"
+          ">CCR1:%lu\n"
+          ">CCR2:%lu\n"
+          ">CCR3:%lu\n"
+          ">CCR4:%lu\n"
+          ">motorLPWM_x1000:%ld\n"
+          ">motorRPWM_x1000:%ld\n",
+
+          (int)left_counts,
+          (int)right_counts,
+
+          (unsigned long)TIM4->CCR1,
+          (unsigned long)TIM4->CCR2,
+          (unsigned long)TIM4->CCR3,
+          (unsigned long)TIM4->CCR4,
+
+          (long)(motorLPWM * 1000.0f),
+          (long)(motorRPWM * 1000.0f)
+      );
 
         CDC_Transmit_FS((uint8_t *)buf, (uint16_t)n);
     }
@@ -211,7 +228,7 @@ int main(void)
         HAL_NVIC_SystemReset();
     }
 
-    // moveController();
+    moveController();
   }
   /* USER CODE END 3 */
 }
