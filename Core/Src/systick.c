@@ -5,6 +5,7 @@
 #include "main.h"
 #include "pid.h"
 #include "encoders.h"
+#include "controller.h"
 
 void SysTickFunction(void) {
 	/*
@@ -12,7 +13,11 @@ void SysTickFunction(void) {
 	 * Call you PID update function here.
 	 */
 
-	updatePID();
+	// if (currentState == STATE_MOVING)
+	// {
+	// 	updatePID();
+	// 	PIDdone();
+	// }
 	/*
 	 * This code prevents PID errors when the encoder counts get too high. For example, without it then
 	 * if the wheels are spinning forwards and PID is trying to keep their encoder counts equal, and one of the wheels

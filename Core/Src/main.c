@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "controller.h"
 #include "usb_device.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -26,6 +27,8 @@
 #include <stdio.h>
 #include "usbd_cdc_if.h"
 #include "motors.h"
+#include "controller.h"
+#include "pid.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -60,12 +63,21 @@ static void MX_TIM1_Init(void);
 static void MX_TIM3_Init(void);
 static void MX_TIM4_Init(void);
 /* USER CODE BEGIN PFP */
-
+void moveController(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void moveController(void)
+{
+    static uint8_t testStarted = 0;
 
+    if ((currentState == STATE_IDLE) && !testStarted)
+    {
+        testStarted = 1;
+        move(0.2f);  /* First test: move forward 20 cm. */
+    }
+}
 /* USER CODE END 0 */
 
 /**
@@ -109,13 +121,18 @@ int main(void)
   HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_3);
   HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_4);
+
+  TIM4->CCR1 = 0;
+  TIM4->CCR2 = 0;
+  TIM4->CCR3 = 0;
+  TIM4->CCR4 = 0;
   resetMotors();
 
-  setMotorLPWM(0.3f);
-  setMotorRPWM(-0.5f);
-  HAL_Delay(10000);
-  setMotorLPWM(0.0f);
-  setMotorRPWM(0.0f);
+  // setMotorLPWM(0.3f);
+  // setMotorRPWM(-0.5f);
+  // HAL_Delay(10000);
+  // setMotorLPWM(0.0f);
+  // setMotorRPWM(0.0f);
 
   /* USER CODE END 2 */
 
@@ -130,13 +147,16 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
     static uint32_t last_tx = 0;
-char buf[512];
-if (HAL_GetTick() - last_tx >= 50) {
-    last_tx = HAL_GetTick();
-    int n = snprintf(buf, sizeof(buf), ">left:%d\n>right:%d\n",
-                     left_counts, right_counts);
-    CDC_Transmit_FS((uint8_t *) buf, (uint16_t) n);
-}
+    char buf[512];
+    if (HAL_GetTick() - last_tx >= 50) {
+        last_tx = HAL_GetTick();
+        int n = snprintf(buf, sizeof(buf), ">left:%d\n>right:%d\n",
+                        left_counts, right_counts);
+        CDC_Transmit_FS((uint8_t *) buf, (uint16_t) n);
+    }
+
+    // moveController();
+
   }
   /* USER CODE END 3 */
 }

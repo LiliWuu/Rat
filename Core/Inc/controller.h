@@ -7,6 +7,9 @@
 
 #include "main.h"
 
+#define COUNTS_PER_CELL           879  /* Replace with measured value */
+#define COUNTS_PER_90_DEGREE_TURN 1237   /* Replace with measured value */
+
 typedef enum {
     STATE_IDLE,
     STATE_MOVING,
@@ -14,7 +17,7 @@ typedef enum {
 
 extern MoveState currentState;
 
-void move(int8_t n);
-void turn(int8_t n);
+void move(float distance);
+void turn(float angle);
 
 #endif /* INC_CONTROLLER_H_ */

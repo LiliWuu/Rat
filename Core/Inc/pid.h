@@ -9,8 +9,8 @@
 
 void resetPID(void);
 void updatePID(void);
-void setPIDGoalD(int16_t distance);
-void setPIDGoalA(int16_t angle);
+void setPIDGoalD(float distance);
+void setPIDGoalA(float angle);
 void PIDdone(void);
 
 #endif /* INC_PID_H_ */

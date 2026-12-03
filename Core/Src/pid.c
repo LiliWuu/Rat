@@ -16,16 +16,15 @@ float oldDistanceError = 0;
 float goalAngle = 0;
 float goalDistance = 0;
 
-float kPw = 0;
-float kDw = 0;
-float kPx = 0;
-float kDx = 0;
+float kPw = 0.2;
+float kDw = 0.2;
+float kPx = 0.2;
+float kDx = 0.2;
 
 // Constants
-float countsPerRevolution = 879; /* meausured value */ //804
-float metersPerRevolution = 0.0942477796077; /* wheel circumference */
-
-float countDifference = 0; // count difference for a 90 degree rotation
+float countsPerRevolution = 879.0f; /* meausured value */ //804
+float metersPerRevolution = 0.09424778f; /* wheel circumference (in meters)*/
+float countDifference = 1237.0f; // count difference for a 90 degree rotation (L: 566, R: -671)
 
 #define DISTANCE_TOLERANCE 0.01f
 #define ANGLE_TOLERANCE    2.0f
@@ -91,21 +90,21 @@ void updatePID() {
 	setMotorRPWM(distanceCorrection - angleCorrection);
 }
 
-void setPIDGoalD(int16_t distance) {
+void setPIDGoalD(float distance) {
 	/*
 	 * For Guide 3.1: this function does not need to do anything.
 	 * For Guide 3.2: this function should set a variable that stores the goal distance.
 	 */
-	goalDistance = (float)distance;
+	goalDistance = distance;
     settledCycles = 0;
 }
 
-void setPIDGoalA(int16_t angle) {
+void setPIDGoalA(float angle) {
 	/*
 	 * For Guide 3.1: this function does not need to do anything
 	 * For Guide 3.2: This function should set a variable that stores the goal angle.
 	 */
-	goalAngle = (float)angle;
+	goalAngle = angle;
     settledCycles = 0;
 }
 
@@ -116,6 +115,12 @@ void PIDdone(void) {
 	 * the error is zero (realistically, have it set the variable when the error is close to zero, not just exactly zero). You will have better results if you make
 	 * PIDdone() return true only if the error has been sufficiently close to zero for a certain number, say, 50, of SysTick calls in a row.
 	 */
+	
+	if (currentState != STATE_MOVING)
+    {
+        settledCycles = 0;
+        return;
+    }
 	
 	if ((distanceError >= -DISTANCE_TOLERANCE) &&
         (distanceError <=  DISTANCE_TOLERANCE) &&
@@ -131,6 +136,7 @@ void PIDdone(void) {
         {
             resetMotors();
             currentState = STATE_IDLE;
+			settledCycles = 0;
         }
     }
     else
