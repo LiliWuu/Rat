@@ -13,8 +13,6 @@ void SysTickFunction(void) {
 	 */
 
 	updatePID();
-
-
 	/*
 	 * This code prevents PID errors when the encoder counts get too high. For example, without it then
 	 * if the wheels are spinning forwards and PID is trying to keep their encoder counts equal, and one of the wheels
