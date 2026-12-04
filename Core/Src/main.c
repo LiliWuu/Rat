@@ -83,8 +83,8 @@ void moveController(void)
     if ((currentState == STATE_IDLE) && !testStarted)
     {
         testStarted = 1;
-        // move(0.9f);  
-        turn(90.0f); 
+        move(0.7f);  
+        // turn(90.0f); 
     }
 }
 /* USER CODE END 0 */

@@ -16,7 +16,7 @@ float oldDistanceError = 0;
 float goalAngle = 0;
 float goalDistance = 0;
 
-float kPw = 0.005f;
+float kPw = 0.008f;
 float kDw = 0.0f;
 
 float kPx = 0.5f;
@@ -33,7 +33,8 @@ float countDifference = 1350.0f; // count difference for a 90 degree rotation (L
 #define ANGLE_TOLERANCE    2.0f
 #define REQUIRED_SETTLED_CYCLES 50U
 
-#define MIN_DRIVE_PWM 0.75f
+#define MIN_DRIVE_PWM 0.50f
+#define DRIVE_SLOW_DISTANCE 0.082f  /* Begin slowing 8.2 cm before target */
 #define MIN_TURN_PWM  0.45f
 
 // For Logging
@@ -109,10 +110,10 @@ void updatePID() {
 	* Apply the motor dead-zone compensation to forward/backward movement.
 	*/
 	if ((fabsf(goalDistance) > DISTANCE_TOLERANCE) &&
-		(fabsf(distanceError) > DISTANCE_TOLERANCE))
+		(fabsf(distanceError) > DRIVE_SLOW_DISTANCE))
 	{
 		distanceCorrection =
-    		applyMinimumPWM(distanceCorrection, distanceError, MIN_DRIVE_PWM);
+			applyMinimumPWM(distanceCorrection, distanceError, MIN_DRIVE_PWM);
 	}
 
 	/*
