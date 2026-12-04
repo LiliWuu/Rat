@@ -78,13 +78,33 @@ void moveController(void);
 /* USER CODE BEGIN 0 */
 void moveController(void)
 {
-    static uint8_t testStarted = 0;
+    static uint8_t step = 0;
 
-    if ((currentState == STATE_IDLE) && !testStarted)
+    /*
+     * Do not start the next command until PIDdone() has marked the
+     * previous command as complete.
+     */
+    if (currentState != STATE_IDLE)
     {
-        testStarted = 1;
-        move(0.7f);  
-        // turn(90.0f); 
+        return;
+    }
+
+    switch (step)
+    {
+        case 0:
+            move(0.4f);
+            step = 1;
+            break;
+
+        case 1:
+            turn(90.0f);
+            step = 2;
+            break;
+
+        case 2:
+        default:
+            /* Entire sequence is finished. */
+            break;
     }
 }
 /* USER CODE END 0 */

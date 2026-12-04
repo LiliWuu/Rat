@@ -15,7 +15,7 @@ typedef enum {
     STATE_MOVING,
 } MoveState;
 
-extern MoveState currentState;
+extern volatile MoveState currentState;
 
 void move(float distance);
 void turn(float angle);

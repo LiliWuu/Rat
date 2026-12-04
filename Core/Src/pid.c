@@ -24,6 +24,16 @@ float kDx = 0.0f;
 
 static uint16_t settledCycles = 0;
 
+/* Fallback completion detection. */
+static uint16_t stoppedCycles = 0;
+static int16_t previousLeftCounts = 0;
+static int16_t previousRightCounts = 0;
+static uint8_t motionObserved = 0;
+
+#define REQUIRED_STOPPED_CYCLES 200U
+#define STOPPED_ENCODER_DELTA    1
+#define LOW_MOTOR_COMMAND        0.20f
+
 // Constants
 float countsPerRevolution = 879.0f; /* meausured value */ //804
 float metersPerRevolution = 0.09424778f; /* wheel circumference (in meters)*/
@@ -60,6 +70,10 @@ void resetPID() {
 	goalAngle = 0.0f;
 	goalDistance = 0.0f;
 	settledCycles = 0;
+	stoppedCycles = 0;
+	previousLeftCounts = 0;
+	previousRightCounts = 0;
+	motionObserved = 0;
 }
 
 static float applyMinimumPWM(float correction, float error, float minimumPWM)
@@ -157,16 +171,63 @@ void PIDdone(void)
     if (currentState != STATE_MOVING)
     {
         settledCycles = 0;
+        stoppedCycles = 0;
         return;
     }
 
+    int16_t leftCounts = getLeftEncoderCounts();
+    int16_t rightCounts = getRightEncoderCounts();
+
+    int16_t leftDelta = leftCounts - previousLeftCounts;
+    int16_t rightDelta = rightCounts - previousRightCounts;
+
+    if (leftDelta < 0)
+    {
+        leftDelta = -leftDelta;
+    }
+
+    if (rightDelta < 0)
+    {
+        rightDelta = -rightDelta;
+    }
+
+    previousLeftCounts = leftCounts;
+    previousRightCounts = rightCounts;
+
+    /*
+     * Remember that this command produced real encoder movement.
+     * This prevents a command from completing immediately at startup.
+     */
+    if ((leftDelta > STOPPED_ENCODER_DELTA) ||
+        (rightDelta > STOPPED_ENCODER_DELTA))
+    {
+        motionObserved = 1;
+        stoppedCycles = 0;
+    }
+    else if (motionObserved &&
+             (fabsf(motorLPWM) < LOW_MOTOR_COMMAND) &&
+             (fabsf(motorRPWM) < LOW_MOTOR_COMMAND))
+    {
+        /*
+         * Encoders are stationary and the requested PWM is too small
+         * to move the motors.
+         */
+        if (stoppedCycles < REQUIRED_STOPPED_CYCLES)
+        {
+            stoppedCycles++;
+        }
+    }
+    else
+    {
+        stoppedCycles = 0;
+    }
+
+    /*
+     * Normal completion: both errors remain within tolerance.
+     */
     if ((fabsf(distanceError) <= DISTANCE_TOLERANCE) &&
         (fabsf(angleError) <= ANGLE_TOLERANCE))
     {
-        /*
-         * Hold still while confirming that the robot remains within
-         * tolerance for the required number of cycles.
-         */
         resetMotors();
         motorLPWM = 0.0f;
         motorRPWM = 0.0f;
@@ -175,15 +236,28 @@ void PIDdone(void)
         {
             settledCycles++;
         }
-
-        if (settledCycles >= REQUIRED_SETTLED_CYCLES)
-        {
-            currentState = STATE_IDLE;
-            settledCycles = 0;
-        }
     }
     else
     {
         settledCycles = 0;
+    }
+
+    /*
+     * Finish normally when within tolerance, or use the fallback when
+     * the tuned motion has physically stopped and cannot correct further.
+     */
+    if ((settledCycles >= REQUIRED_SETTLED_CYCLES) ||
+        (stoppedCycles >= REQUIRED_STOPPED_CYCLES))
+    {
+        resetMotors();
+
+        motorLPWM = 0.0f;
+        motorRPWM = 0.0f;
+
+        currentState = STATE_IDLE;
+
+        settledCycles = 0;
+        stoppedCycles = 0;
+        motionObserved = 0;
     }
 }

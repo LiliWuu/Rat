@@ -7,7 +7,7 @@
 #include "pid.h"
 #include "motors.h"
 
-MoveState currentState = STATE_IDLE; // Set the initial state to idle
+volatile MoveState currentState = STATE_IDLE; // Set the initial state to idle
 
 void move(float distance) {
 	/*
