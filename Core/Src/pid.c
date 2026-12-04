@@ -27,13 +27,14 @@ static uint16_t settledCycles = 0;
 // Constants
 float countsPerRevolution = 879.0f; /* meausured value */ //804
 float metersPerRevolution = 0.09424778f; /* wheel circumference (in meters)*/
-float countDifference = 1237.0f; // count difference for a 90 degree rotation (L: 566, R: -671)
+float countDifference = 1350.0f; // count difference for a 90 degree rotation (L: 566, R: -671)
 
 #define DISTANCE_TOLERANCE 0.01f
 #define ANGLE_TOLERANCE    2.0f
 #define REQUIRED_SETTLED_CYCLES 50U
 
-#define MIN_EFFECTIVE_PWM 0.45f
+#define MIN_DRIVE_PWM 0.75f
+#define MIN_TURN_PWM  0.45f
 
 // For Logging
 float motorLPWM = 0.0f;
@@ -60,13 +61,11 @@ void resetPID() {
 	settledCycles = 0;
 }
 
-static float applyMinimumPWM(float correction, float error)
+static float applyMinimumPWM(float correction, float error, float minimumPWM)
 {
-    if (fabsf(correction) < MIN_EFFECTIVE_PWM)
+    if (fabsf(correction) < minimumPWM)
     {
-        return (error >= 0.0f)
-            ? MIN_EFFECTIVE_PWM
-            : -MIN_EFFECTIVE_PWM;
+        return (error >= 0.0f) ? minimumPWM : -minimumPWM;
     }
 
     return correction;
@@ -113,7 +112,7 @@ void updatePID() {
 		(fabsf(distanceError) > DISTANCE_TOLERANCE))
 	{
 		distanceCorrection =
-			applyMinimumPWM(distanceCorrection, distanceError);
+    		applyMinimumPWM(distanceCorrection, distanceError, MIN_DRIVE_PWM);
 	}
 
 	/*
@@ -124,7 +123,7 @@ void updatePID() {
 		(fabsf(angleError) > ANGLE_TOLERANCE))
 	{
 		angleCorrection =
-			applyMinimumPWM(angleCorrection, angleError);
+    		applyMinimumPWM(angleCorrection, angleError, MIN_TURN_PWM);
 	}
 
 	motorLPWM = distanceCorrection + angleCorrection;
