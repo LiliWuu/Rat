@@ -90,22 +90,97 @@ void moveController(void)
     }
 
     switch (step)
-    {
-        case 0:
-            move(0.4f);
-            step = 1;
-            break;
+{
+    case 0:
+        move(0.24f);
+        step = 1;
+        break;
 
-        case 1:
-            turn(90.0f);
-            step = 2;
-            break;
+    case 1:
+        turn(-90.0f);
+        step = 2;
+        break;
 
-        case 2:
-        default:
-            /* Entire sequence is finished. */
-            break;
-    }
+    case 2:
+        move(0.20f);
+        step = 3;
+        break;
+
+    case 3:
+        turn(90.0f);
+        step = 4;
+        break;
+
+    case 4:
+        move(0.20f);
+        step = 5;
+        break;
+
+    case 5:
+        turn(-90.0f);
+        step = 6;
+        break;
+
+    case 6:
+        move(0.20f);
+        step = 7;
+        break;
+
+    case 7:
+        turn(-90.0f);
+        step = 8;
+        break;
+
+    case 8:
+        move(0.38f);
+        step = 9;
+        break;
+
+    case 9:
+        turn(90.0f);
+        step = 10;
+        break;
+
+    case 10:
+        move(0.20f);
+        step = 11;
+        break;
+
+    case 11:
+        turn(90.0f);
+        step = 12;
+        break;
+
+    case 12:
+        move(0.20f);
+        step = 13;
+        break;
+
+    case 13:
+        turn(-90.0f);
+        step = 14;
+        break;
+
+    case 14:
+        move(0.22f);
+        step = 15;
+        break;
+
+    case 15:
+        turn(85.0f);
+        step = 16;
+        break;
+
+    case 16:
+        move(3.0f);
+        step = 17;
+        break;
+
+    case 17:
+    default:
+        /* Entire sequence is finished. */
+        break;
+}
 }
 /* USER CODE END 0 */
 

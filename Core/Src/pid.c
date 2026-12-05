@@ -30,7 +30,7 @@ static int16_t previousLeftCounts = 0;
 static int16_t previousRightCounts = 0;
 static uint8_t motionObserved = 0;
 
-#define REQUIRED_STOPPED_CYCLES 200U
+#define REQUIRED_STOPPED_CYCLES 50U
 #define STOPPED_ENCODER_DELTA    1
 #define LOW_MOTOR_COMMAND        0.20f
 
@@ -41,11 +41,13 @@ float countDifference = 1350.0f; // count difference for a 90 degree rotation (L
 
 #define DISTANCE_TOLERANCE 0.01f
 #define ANGLE_TOLERANCE    2.0f
-#define REQUIRED_SETTLED_CYCLES 50U
+#define REQUIRED_SETTLED_CYCLES 10U
 
 #define MIN_DRIVE_PWM 0.50f
-#define DRIVE_SLOW_DISTANCE 0.082f  /* Begin slowing 8.2 cm before target */
+#define DRIVE_SLOW_DISTANCE 0.050f  /* Begin slowing 8.2 cm before target */
 #define MIN_TURN_PWM  0.45f
+
+#define MOTION_SPEED_SCALE 0.86f
 
 // For Logging
 float motorLPWM = 0.0f;
@@ -141,8 +143,11 @@ void updatePID() {
     		applyMinimumPWM(angleCorrection, angleError, MIN_TURN_PWM);
 	}
 
-	motorLPWM = distanceCorrection + angleCorrection;
-	motorRPWM = distanceCorrection - angleCorrection;
+	motorLPWM =
+        MOTION_SPEED_SCALE * (distanceCorrection + angleCorrection);
+
+    motorRPWM =
+        MOTION_SPEED_SCALE * (distanceCorrection - angleCorrection);
 
 	setMotorLPWM(motorLPWM);
 	setMotorRPWM(motorRPWM);
